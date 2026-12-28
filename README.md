@@ -56,3 +56,13 @@ All theorems, definitions, and applications within this repository are **fully p
 ├── Collatz.lean          # Structural analysis and constraints on the Collatz Conjecture
 ├── Dna.lean              # Application to genetic systems and information-theoretic bound
 └── Medical.lean          # MetaRepair module for biological systems & homeostatic optimization
+
+
+## Maintenance Status & Disclaimer
+
+This repository is published **as-is for archival and reference purposes only**. It is not actively maintained and will not receive future updates.
+
+- **Issues & Pull Requests:** Not accepted. Bug reports, feature requests, and PRs will not be reviewed or merged.
+- **Provenance & Verification:** Code and documentation in this repository include AI-generated content. Real-world physical behavior and safety constraints have not been verified.
+- **Liability:** Provided "AS IS" without warranty of any kind. Use, modify, and redistribute at your own risk. You are free to fork this repository and continue development independently.
+- **License:** Apache License 2.0
