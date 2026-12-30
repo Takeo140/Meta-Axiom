@@ -118,4 +118,46 @@ lemma macro_nonneg {ι : Type} [Fintype ι] {X : Type}
   intro i _
   exact mul_nonneg (H.hNonNeg i) (hF i x)
 
+
+-- ─────────────────────────────────────────────────
+-- Refinement: consequences of A1-A4
+-- ─────────────────────────────────────────────────
+
+/-- A minimum value is unique even when minimizers are not. -/
+theorem minimal_value_unique {X : Type} {L : X → ℝ} {x y : X}
+    (hx : IsMinimal L x) (hy : IsMinimal L y) : L x = L y :=
+  le_antisymm (hx y) (hy x)
+
+/-- Any two minimizers have equal value. -/
+theorem minimizers_equal_value {X : Type} [TopologicalSpace X]
+    (T : TopologicalMinimum X) {x : X} (hx : IsMinimal T.L x) :
+    T.L x = T.L T.x₀ :=
+  minimal_value_unique hx T.hMin
+
+/-- Consistency is not vacuous: some function fails the predicate. -/
+theorem consistent_not_vacuous {X : Type} {C : (X → ℝ) → Prop} {F : X → ℝ}
+    (h : IsConsistent C F) : ∃ G : X → ℝ, ¬ C G :=
+  h.falsifiable
+
+/-- Macro values lie between micro bounds when weights are convex. -/
+theorem macro_le_of_micro_le {X : Type} {ι : Type} [Fintype ι]
+    (H : HierarchicalMacro X (ι := ι)) (x : X) (M : ℝ)
+    (h : ∀ i, H.Fmicro i x ≤ M) : MacroFunction H x ≤ M := by
+  unfold MacroFunction
+  calc ∑ i, H.w i * H.Fmicro i x
+      ≤ ∑ i, H.w i * M :=
+        Finset.sum_le_sum fun i _ =>
+          mul_le_mul_of_nonneg_left (h i) (H.hNonNeg i)
+    _ = M := by rw [← Finset.sum_mul, H.hSum, one_mul]
+
+/-- Macro values are bounded below by a common micro lower bound. -/
+theorem le_macro_of_le_micro {X : Type} {ι : Type} [Fintype ι]
+    (H : HierarchicalMacro X (ι := ι)) (x : X) (m : ℝ)
+    (h : ∀ i, m ≤ H.Fmicro i x) : m ≤ MacroFunction H x := by
+  unfold MacroFunction
+  calc m = ∑ i, H.w i * m := by rw [← Finset.sum_mul, H.hSum, one_mul]
+    _ ≤ ∑ i, H.w i * H.Fmicro i x :=
+        Finset.sum_le_sum fun i _ =>
+          mul_le_mul_of_nonneg_left (h i) (H.hNonNeg i)
+
 end MetaAxioms
