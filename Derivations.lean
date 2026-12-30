@@ -230,3 +230,128 @@ lemma particle1_action_pos : 0 < EinsteinHilbertAction particle1 := by
   rw [particle1_action]; norm_num
 
 end MetaAxiomsUniverseEnglish
+
+
+namespace MetaAxiomsUniverseEnglish
+
+-- 16. Refinements: invariance and bounds for the action
+-- ────────────────────────────────────────────────────────────────────
+
+/-- The action of a one-point trajectory is the curvature at that point. -/
+@[simp] theorem action_singleton (p : SpacetimePoint) :
+    EinsteinHilbertAction [p] = ScalarCurvature p := by
+  simp [EinsteinHilbertAction]
+
+/-- Reversing a trajectory does not change its action. -/
+theorem action_reverse (γ : Trajectory) :
+    EinsteinHilbertAction γ.reverse = EinsteinHilbertAction γ := by
+  simp [EinsteinHilbertAction]
+
+/-- The zero point has vanishing scalar curvature. -/
+@[simp] theorem scalarCurvature_zero :
+    ScalarCurvature SpacetimePoint.zero = 0 := by
+  simp [ScalarCurvature, SpacetimePoint.zero]
+
+/-- A trajectory carrying the Minkowski metric at every point has action
+    twice its length. -/
+theorem action_eq_two_mul_length_of_minkowski (γ : Trajectory)
+    (h : ∀ p ∈ γ, p.g = minkowskiMetric) :
+    EinsteinHilbertAction γ = 2 * γ.length := by
+  induction γ with
+  | nil => simp
+  | cons p γ ih =>
+    have hp : p.g = minkowskiMetric := h p (by simp)
+    have ih' := ih (fun q hq => h q (List.mem_cons_of_mem p hq))
+    rw [action_cons, ih', minkowski_curvature p hp, List.length_cons]
+    simp only [Nat.cast_add, Nat.cast_one]
+    rw [add_comm, mul_add, mul_one]
+
+/-- A variation has the length of the shorter of the two trajectories. -/
+theorem variation_length (γ δγ : Trajectory) (ε : ℝ) :
+    (Variation γ δγ ε).length = min γ.length δγ.length := by
+  simp [Variation]
+
+/-- `Variation` moves the coordinates but keeps the metric at every point,
+    so it does not change the action when the variation data is at least
+    as long as the trajectory. -/
+theorem variation_action (γ δγ : Trajectory) (ε : ℝ)
+    (h : γ.length ≤ δγ.length) :
+    EinsteinHilbertAction (Variation γ δγ ε) = EinsteinHilbertAction γ := by
+  induction γ generalizing δγ with
+  | nil => simp [Variation]
+  | cons p γ ih =>
+    cases δγ with
+    | nil => simp at h
+    | cons q δγ =>
+      have h' : γ.length ≤ δγ.length := Nat.le_of_succ_le_succ h
+      simp [Variation, ih δγ h', ScalarCurvature]
+
+/-- Consequently the finite-difference Euler--Lagrange expression vanishes
+    whenever the variation data covers the whole trajectory: in this model
+    the action depends only on the metric, which `Variation` preserves. -/
+theorem eulerLagrange_eq_zero_of_length_le (γ δγ : Trajectory) (ε : ℝ)
+    (h : γ.length ≤ δγ.length) :
+    EulerLagrange γ δγ ε = 0 := by
+  simp [EulerLagrange, variation_action γ δγ ε h]
+
+/-- Likewise, `updateTrajectory` preserves the metric at every point, hence
+    preserves the action when the displacement data covers the trajectory. -/
+theorem updateTrajectory_action (γ : Trajectory) (δγ : List (ℝ × ℝ × ℝ))
+    (h : γ.length ≤ δγ.length) :
+    EinsteinHilbertAction (updateTrajectory γ δγ) = EinsteinHilbertAction γ := by
+  induction γ generalizing δγ with
+  | nil => simp [updateTrajectory]
+  | cons p γ ih =>
+    cases δγ with
+    | nil => simp at h
+    | cons d δγ =>
+      have h' : γ.length ≤ δγ.length := Nat.le_of_succ_le_succ h
+      simp [updateTrajectory, ih δγ h', ScalarCurvature]
+
+variable {ι : Type} [Fintype ι]
+
+/-- The weighted macro action is nonnegative when every microscopic
+    contribution is. -/
+theorem macroAction_nonneg (W : Weights ι) (Fmicro : ι → Trajectory → ℝ)
+    (γ : Trajectory) (h : ∀ i, 0 ≤ Fmicro i γ) :
+    0 ≤ MacroAction W Fmicro γ := by
+  exact Finset.sum_nonneg fun i _ => mul_nonneg (W.hNonNeg i) (h i)
+
+/-- A constant microscopic contribution passes through the weighted
+    average unchanged, since the weights sum to one. -/
+theorem macroAction_eq_const (W : Weights ι) (Fmicro : ι → Trajectory → ℝ)
+    (γ : Trajectory) (c : ℝ) (h : ∀ i, Fmicro i γ = c) :
+    MacroAction W Fmicro γ = c := by
+  unfold MacroAction
+  rw [Finset.sum_congr rfl (fun i _ => by rw [h i]), ← Finset.sum_mul,
+    W.hSum, one_mul]
+
+/-- The weighted macro action is bounded above by any common bound on the
+    microscopic contributions. -/
+theorem macroAction_le_of_forall_le (W : Weights ι)
+    (Fmicro : ι → Trajectory → ℝ) (γ : Trajectory) (c : ℝ)
+    (h : ∀ i, Fmicro i γ ≤ c) :
+    MacroAction W Fmicro γ ≤ c := by
+  calc MacroAction W Fmicro γ
+      ≤ ∑ i, W.weights i * c :=
+        Finset.sum_le_sum fun i _ =>
+          mul_le_mul_of_nonneg_left (h i) (W.hNonNeg i)
+    _ = c := by rw [← Finset.sum_mul, W.hSum, one_mul]
+
+/-- The second example particle has the same action as the first. -/
+lemma particle2_action : EinsteinHilbertAction particle2 = 200 := by
+  simp only [particle2, EinsteinHilbertAction, List.map_map, ScalarCurvature]
+  simp only [Function.comp, minkowski_trace]
+  simp [List.sum_map_const, List.length_map, List.length_range]
+  norm_num
+
+lemma particle2_action_pos : 0 < EinsteinHilbertAction particle2 := by
+  rw [particle2_action]; norm_num
+
+/-- The macro action of the example universe is the sum of the two
+    particle actions. -/
+lemma example_universe_macroAction :
+    example_universe.macroAction example_universe.trajectories = 400 := by
+  norm_num [example_universe, particle1_action, particle2_action]
+
+end MetaAxiomsUniverseEnglish
