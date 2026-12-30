@@ -62,7 +62,7 @@ def EinsteinHilbertAction (γ : Trajectory) : ℝ :=
 
 @[simp]
 lemma action_nil : EinsteinHilbertAction [] = 0 := by
-  simp [EinsteinHilbertAction]
+  simp [EinsteinHilbertAction, List.map_reverse, List.sum_reverse]
 
 @[simp]
 lemma action_cons (p : SpacetimePoint) (γ : Trajectory) :
@@ -240,12 +240,12 @@ namespace MetaAxiomsUniverseEnglish
 /-- The action of a one-point trajectory is the curvature at that point. -/
 @[simp] theorem action_singleton (p : SpacetimePoint) :
     EinsteinHilbertAction [p] = ScalarCurvature p := by
-  simp [EinsteinHilbertAction]
+  simp [EinsteinHilbertAction, List.map_reverse, List.sum_reverse]
 
 /-- Reversing a trajectory does not change its action. -/
 theorem action_reverse (γ : Trajectory) :
     EinsteinHilbertAction γ.reverse = EinsteinHilbertAction γ := by
-  simp [EinsteinHilbertAction]
+  simp [EinsteinHilbertAction, List.map_reverse, List.sum_reverse]
 
 /-- The zero point has vanishing scalar curvature. -/
 @[simp] theorem scalarCurvature_zero :
@@ -296,30 +296,30 @@ theorem eulerLagrange_eq_zero_of_length_le (γ δγ : Trajectory) (ε : ℝ)
 
 /-- Likewise, `updateTrajectory` preserves the metric at every point, hence
     preserves the action when the displacement data covers the trajectory. -/
-theorem updateTrajectory_action (γ : Trajectory) (δγ : List (ℝ × ℝ × ℝ))
+theorem updateTrajectory_action (γ δγ : Trajectory) (ε : ℝ)
     (h : γ.length ≤ δγ.length) :
-    EinsteinHilbertAction (updateTrajectory γ δγ) = EinsteinHilbertAction γ := by
+    EinsteinHilbertAction (updateTrajectory γ δγ ε) = EinsteinHilbertAction γ := by
   induction γ generalizing δγ with
-  | nil => simp [updateTrajectory]
+  | nil => simp [updateTrajectory, Variation]
   | cons p γ ih =>
     cases δγ with
     | nil => simp at h
     | cons d δγ =>
       have h' : γ.length ≤ δγ.length := Nat.le_of_succ_le_succ h
-      simp [updateTrajectory, ih δγ h', ScalarCurvature]
+      simp [updateTrajectory, Variation, ih δγ h', ScalarCurvature]
 
 variable {ι : Type} [Fintype ι]
 
 /-- The weighted macro action is nonnegative when every microscopic
     contribution is. -/
-theorem macroAction_nonneg (W : Weights ι) (Fmicro : ι → Trajectory → ℝ)
+theorem macroAction_nonneg (W : MacroWeights ι) (Fmicro : ι → Trajectory → ℝ)
     (γ : Trajectory) (h : ∀ i, 0 ≤ Fmicro i γ) :
     0 ≤ MacroAction W Fmicro γ := by
   exact Finset.sum_nonneg fun i _ => mul_nonneg (W.hNonNeg i) (h i)
 
 /-- A constant microscopic contribution passes through the weighted
     average unchanged, since the weights sum to one. -/
-theorem macroAction_eq_const (W : Weights ι) (Fmicro : ι → Trajectory → ℝ)
+theorem macroAction_eq_const (W : MacroWeights ι) (Fmicro : ι → Trajectory → ℝ)
     (γ : Trajectory) (c : ℝ) (h : ∀ i, Fmicro i γ = c) :
     MacroAction W Fmicro γ = c := by
   unfold MacroAction
@@ -328,12 +328,12 @@ theorem macroAction_eq_const (W : Weights ι) (Fmicro : ι → Trajectory → �
 
 /-- The weighted macro action is bounded above by any common bound on the
     microscopic contributions. -/
-theorem macroAction_le_of_forall_le (W : Weights ι)
+theorem macroAction_le_of_forall_le (W : MacroWeights ι)
     (Fmicro : ι → Trajectory → ℝ) (γ : Trajectory) (c : ℝ)
     (h : ∀ i, Fmicro i γ ≤ c) :
     MacroAction W Fmicro γ ≤ c := by
   calc MacroAction W Fmicro γ
-      ≤ ∑ i, W.weights i * c :=
+      ≤ ∑ i, W.w i * c :=
         Finset.sum_le_sum fun i _ =>
           mul_le_mul_of_nonneg_left (h i) (W.hNonNeg i)
     _ = c := by rw [← Finset.sum_mul, W.hSum, one_mul]
